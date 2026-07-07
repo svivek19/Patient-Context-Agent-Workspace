@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataX // Clinician Workspace & Patient Context Agent</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Material Symbols for Premium Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  <!-- Vanilla CSS Link -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="header-logo">
+      <span class="material-icons-round logo-icon">insights</span>
+      <h1>DataX</h1>
+      <span class="logo-badge">Clinician Portal</span>
+    </div>
+    <nav class="header-nav">
+      <button id="nav-registry" class="nav-btn active">
+        <span class="material-icons-round">folder_shared</span> Patient Registry
+      </button>
+      <button id="nav-create" class="nav-btn">
+        <span class="material-icons-round">person_add</span> Create Synthetic Patient
+      </button>
+    </nav>
+    <div class="header-status">
+      <span id="active-patient-indicator" class="active-patient-indicator hidden">
+        <span class="pulse-dot"></span> Active Patient: <strong id="active-patient-name">None</strong>
+      </span>
+      <span class="system-mode-badge">
+        <span class="material-icons-round">shield</span> Grounded Mode
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="app-container">
+
+    <!-- 1. Patient Registry View -->
+    <section id="registry-view" class="app-view">
+      <div class="view-header">
+        <div class="header-texts">
+          <h2>Patient Registry</h2>
+          <p>Select a synthetic patient to load into the DataX Clinical Workspace, or generate a new profile.</p>
+        </div>
+        <button id="registry-create-btn" class="action-btn">
+          <span class="material-icons-round">add</span> Create Patient
+        </button>
+      </div>
+
+      <div class="registry-stats">
+        <div class="stat-card">
+          <span class="material-icons-round stat-icon text-indigo">groups</span>
+          <div class="stat-info">
+            <span class="stat-value" id="stat-total-patients">0</span>
+            <span class="stat-label">Total Patients</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <span class="material-icons-round stat-icon text-teal">clinical_suite</span>
+          <div class="stat-info">
+            <span class="stat-value">Grounded</span>
+            <span class="stat-label">Safety Status</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="registry-table-wrapper card-shadow">
+        <table class="registry-table">
+          <thead>
+            <tr>
+              <th>Patient ID</th>
+              <th>Full Name</th>
+              <th>Date of Birth (Age)</th>
+              <th>Gender</th>
+              <th>Created Date</th>
+              <th class="actions-col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="registry-list">
+            <!-- Dynamic rows will be inserted here -->
+            <tr>
+              <td colspan="6" class="table-empty">
+                <span class="material-icons-round empty-icon">hourglass_empty</span>
+                <p>Loading patient registry...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. Create Patient View -->
+    <section id="create-patient-view" class="app-view hidden">
+      <div class="view-header">
+        <div class="header-texts">
+          <h2>Create Synthetic Patient</h2>
+          <p>Generate a new patient case profile using manual entry or auto-fill templates.</p>
+        </div>
+      </div>
+
+      <div class="create-layout">
+        <!-- Templates Panel -->
+        <div class="template-panel card-shadow">
+          <div class="panel-header">
+            <span class="material-icons-round">auto_fix_high</span>
+            <h3>1-Click Coherent Templates</h3>
+          </div>
+          <p class="panel-desc">Quickly populate complete clinical profiles to test risk detection and agent workflows.</p>
+          
+          <div class="template-cards-container">
+            <div class="template-card" onclick="loadTemplate('cardiac')">
+              <div class="template-title">
+                <h4>Eleanor Vance (Elderly Cardiac)</h4>
+                <span class="age-badge">74yo Female</span>
+              </div>
+              <p>Hypertension, Coronary Artery Disease. Lisinopril medication. Documented Penicillin allergy. Elevated BP vital observation.</p>
+              <button class="btn-sm">Auto-fill & Create</button>
+            </div>
+
+            <div class="template-card" onclick="loadTemplate('diabetic')">
+              <div class="template-title">
+                <h4>Liam Patel (Diabetic Gap)</h4>
+                <span class="age-badge">34yo Male</span>
+              </div>
+              <p>Type 2 Diabetes. Metformin prescription. No documented allergies. Standard BP vital. Missing weight and HbA1c tests.</p>
+              <button class="btn-sm">Auto-fill & Create</button>
+            </div>
+
+            <div class="template-card" onclick="loadTemplate('polypharmacy')">
+              <div class="template-title">
+                <h4>Margaret Chen (Polypharmacy & Conflict)</h4>
+                <span class="age-badge">68yo Female</span>
+              </div>
+              <p>Hypertension, Asthma, GERD, Osteoarthritis, Hypothyroidism. Prescribed 5+ active meds (including Omeprazole, Albuterol, Lisinopril, Levothyroxine). Sulfa allergy check.</p>
+              <button class="btn-sm">Auto-fill & Create</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manual Form Panel -->
+        <form id="patient-form" class="patient-form-panel card-shadow">
+          <div class="panel-header">
+            <span class="material-icons-round">edit_note</span>
+            <h3>Patient Record Inputs</h3>
+          </div>
+
+          <!-- Basic Info -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="p-name">Full Name *</label>
+              <input type="text" id="p-name" placeholder="John Doe" required>
+            </div>
+            <div class="form-group">
+              <label for="p-dob">Date of Birth *</label>
+              <input type="date" id="p-dob" required>
+            </div>
+            <div class="form-group">
+              <label for="p-gender">Gender *</label>
+              <select id="p-gender" required>
+                <option value="">Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Non-Binary">Non-Binary</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Conditions -->
+          <div class="form-section">
+            <div class="section-title">
+              <h4>Conditions / Diagnoses</h4>
+              <button type="button" class="add-sub-btn" onclick="addConditionRow()">
+                <span class="material-icons-round">add</span> Add Condition
+              </button>
+            </div>
+            <div id="conditions-rows" class="sub-rows-container">
+              <!-- Dynamic rows -->
+            </div>
+          </div>
+
+          <!-- Medications -->
+          <div class="form-section">
+            <div class="section-title">
+              <h4>Medications</h4>
+              <button type="button" class="add-sub-btn" onclick="addMedicationRow()">
+                <span class="material-icons-round">add</span> Add Medication
+              </button>
+            </div>
+            <div id="medications-rows" class="sub-rows-container">
+              <!-- Dynamic rows -->
+            </div>
+          </div>
+
+          <!-- Allergies -->
+          <div class="form-section">
+            <div class="section-title">
+              <h4>Allergies</h4>
+              <button type="button" class="add-sub-btn" onclick="addAllergyRow()">
+                <span class="material-icons-round">add</span> Add Allergy
+              </button>
+            </div>
+            <div id="allergies-rows" class="sub-rows-container">
+              <!-- Dynamic rows -->
+            </div>
+          </div>
+
+          <!-- Observations -->
+          <div class="form-section">
+            <div class="section-title">
+              <h4>Observations (Vitals & Labs)</h4>
+              <button type="button" class="add-sub-btn" onclick="addObservationRow()">
+                <span class="material-icons-round">add</span> Add Observation
+              </button>
+            </div>
+            <div id="observations-rows" class="sub-rows-container">
+              <!-- Dynamic rows -->
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="secondary-btn" id="form-cancel-btn">Cancel</button>
+            <button type="submit" class="action-btn">
+              <span class="material-icons-round">save</span> Save Patient Record
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. Workspace Detail View -->
+    <section id="workspace-view" class="app-view hidden">
+      <!-- Workspace Header -->
+      <div class="workspace-header card-shadow">
+        <button id="workspace-back-btn" class="workspace-back-btn">
+          <span class="material-icons-round">arrow_back</span> Back to Registry
+        </button>
+        <div class="workspace-patient-summary">
+          <h2 id="ws-patient-name">Patient Name</h2>
+          <span id="ws-patient-meta" class="meta-tag">DOB: 1980-01-01 (46yo) | Female | ID: PAT-12345</span>
+        </div>
+      </div>
+
+      <!-- Workspace 3-Column Layout -->
+      <div class="workspace-layout">
+
+        <!-- Column 1: Raw Health Record (EMR) -->
+        <div class="workspace-column raw-record-col">
+          <div class="column-header">
+            <span class="material-icons-round icon-indigo">storage</span>
+            <h3>Raw Health Record</h3>
+          </div>
+          
+          <div class="column-content scrollable">
+            <!-- Demographics Card -->
+            <div class="raw-card demographics-card">
+              <div class="raw-card-header">Demographics</div>
+              <div class="raw-card-body" id="raw-demographics">
+                <!-- Dynamic -->
+              </div>
+            </div>
+
+            <!-- Conditions Card -->
+            <div class="raw-card">
+              <div class="raw-card-header">Conditions / Diagnoses</div>
+              <div class="raw-card-body" id="raw-conditions">
+                <!-- Dynamic -->
+              </div>
+            </div>
+
+            <!-- Medications Card -->
+            <div class="raw-card">
+              <div class="raw-card-header">Active Medications</div>
+              <div class="raw-card-body" id="raw-medications">
+                <!-- Dynamic -->
+              </div>
+            </div>
+
+            <!-- Allergies Card -->
+            <div class="raw-card">
+              <div class="raw-card-header">Allergies</div>
+              <div class="raw-card-body" id="raw-allergies">
+                <!-- Dynamic -->
+              </div>
+            </div>
+
+            <!-- Observations Card -->
+            <div class="raw-card">
+              <div class="raw-card-header">Vitals & Labs</div>
+              <div class="raw-card-body" id="raw-observations">
+                <!-- Dynamic -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Derived Clinical Context -->
+        <div class="workspace-column derived-context-col">
+          <div class="column-header">
+            <span class="material-icons-round icon-teal">psychology</span>
+            <h3>Derived Patient Context</h3>
+            <span class="engine-badge">Engine v1.0</span>
+          </div>
+
+          <div class="column-content scrollable">
+            <!-- One-Liner Summary -->
+            <div class="derived-card primary-derived">
+              <div class="derived-card-header">Clinical Synthesis One-Liner</div>
+              <div class="derived-card-body font-special" id="derived-one-liner">
+                <!-- Dynamic -->
+              </div>
+            </div>
+
+            <!-- Risk Flags Alert Card -->
+            <div class="derived-card">
+              <div class="derived-card-header flex-between">
+                <span>Alerts & Risk Flags</span>
+                <span class="material-icons-round text-rose">warning</span>
+              </div>
+              <div class="derived-card-body" id="derived-risk-flags">
+                <!-- Dynamic -->
+              </div>
+            </div>
+
+            <!-- Missing Data Gaps -->
+            <div class="derived-card">
+              <div class="derived-card-header flex-between">
+                <span>Record Gaps & Missing Info</span>
+                <span class="material-icons-round text-amber">help_outline</span>
+              </div>
+              <div class="derived-card-body" id="derived-missing-info">
+                <!-- Dynamic -->
+              </div>
+            </div>
+
+            <!-- Limitations -->
+            <div class="limitations-alert">
+              <h5>⚠️ Clinical Limitations</h5>
+              <ul id="derived-limitations">
+                <!-- Dynamic -->
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 3: Agent Workspace & Notes -->
+        <div class="workspace-column agent-workspace-col">
+          <!-- Column Tabs -->
+          <div class="agent-tabs">
+            <button id="tab-agent-chat" class="tab-btn active">
+              <span class="material-icons-round">forum</span> Agent Chat & Drafts
+            </button>
+            <button id="tab-saved-notes" class="tab-btn">
+              <span class="material-icons-round">bookmark</span> Saved Drafts (<span id="saved-draft-count">0</span>)
+            </button>
+          </div>
+
+          <div class="column-content flex-col">
+            <!-- Tab Contents: Chat -->
+            <div id="tab-content-chat" class="tab-panel active flex-col flex-1">
+              <!-- Pre-suggested templates -->
+              <div class="suggested-tasks">
+                <span class="suggest-label">Pre-grounded Queries:</span>
+                <div class="suggest-buttons">
+                  <button class="suggest-btn" onclick="setQuery('Prepare a handover summary for this patient.')">
+                    📋 Handover Summary
+                  </button>
+                  <button class="suggest-btn" onclick="setQuery('What are the key risk flags?')">
+                    ⚠️ Risk Flags Alert
+                  </button>
+                  <button class="suggest-btn" onclick="setQuery('What information is missing in this record?')">
+                    🔍 Missing Information
+                  </button>
+                </div>
+              </div>
+
+              <!-- Chat Input -->
+              <div class="chat-input-area">
+                <textarea id="chat-query-input" rows="2" placeholder="Ask Agent to synthesize, audit, or summarize context... (e.g. 'Summarize risk flags')"></textarea>
+                <button id="chat-send-btn" class="chat-send-btn">
+                  <span class="material-icons-round">send</span>
+                </button>
+              </div>
+
+              <!-- Steps & Execution Progress -->
+              <div id="agent-steps-panel" class="agent-steps-panel hidden">
+                <h5>Agent Execution Checklist</h5>
+                <ul id="agent-steps-list">
+                  <!-- Dynamic steps -->
+                </ul>
+              </div>
+
+              <!-- Main Draft Output Area -->
+              <div class="draft-workspace-wrapper flex-1 scrollable">
+                <div class="draft-disclaimer">
+                  <span class="material-icons-round">verified_user</span>
+                  <span><strong>Clinician Review Portal:</strong> All drafts must be approved and edited by a licensed provider. DataX does not perform direct clinical interventions.</span>
+                </div>
+
+                <div class="agent-draft-container" id="agent-draft-container">
+                  <div class="draft-placeholder">
+                    <span class="material-icons-round">description</span>
+                    <p>Enter a clinical query or select a template above to generate a structured clinical draft.</p>
+                  </div>
+                </div>
+
+                <!-- Save Draft Panel (hidden by default) -->
+                <div id="save-draft-panel" class="save-draft-panel hidden">
+                  <div class="panel-row">
+                    <input type="text" id="draft-title-input" placeholder="Draft Note Title (e.g. Handover Summary - July 2026)" value="">
+                    <button id="save-draft-btn" class="save-btn">
+                      <span class="material-icons-round">save</span> Save Draft
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab Contents: Saved Drafts -->
+            <div id="tab-content-notes" class="tab-panel flex-col flex-1 scrollable hidden">
+              <div class="saved-notes-container" id="saved-drafts-list">
+                <!-- Dynamic drafts list -->
+                <div class="empty-drafts">
+                  <span class="material-icons-round">bookmark_border</span>
+                  <p>No saved drafts found for this patient.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Script Files -->
+  <script src="js/app.js"></script>
+</body>
+</html>
